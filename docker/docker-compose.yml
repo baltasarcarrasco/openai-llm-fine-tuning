@@ -1,0 +1,92 @@
+version: '3.8'
+
+services:
+  # Fine-tuned model API service
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: openai-finetuned-api
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - OPENAI_ORG_ID=${OPENAI_ORG_ID:-}
+      - API_HOST=0.0.0.0
+      - API_PORT=8000
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - ENVIRONMENT=${ENVIRONMENT:-production}
+    env_file:
+      - ../.env
+    volumes:
+      - ../logs:/app/logs
+      - ../models:/app/models
+      - ../data:/app/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    networks:
+      - openai-network
+
+  # Optional: Redis for caching
+  redis:
+    image: redis:7-alpine
+    container_name: openai-redis
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    restart: unless-stopped
+    networks:
+      - openai-network
+    profiles:
+      - with-cache
+
+  # Optional: PostgreSQL for tracking experiments
+  postgres:
+    image: postgres:15-alpine
+    container_name: openai-postgres
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-finetuning}
+      - POSTGRES_USER=${POSTGRES_USER:-postgres}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - openai-network
+    profiles:
+      - with-db
+
+  # Optional: Nginx reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: openai-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - nginx-certs:/etc/nginx/certs
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - openai-network
+    profiles:
+      - with-proxy
+
+volumes:
+  redis-data:
+  postgres-data:
+  nginx-certs:
+
+networks:
+  openai-network:
+    driver: bridge

@@ -1,0 +1,72 @@
+name: Documentation
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  check-docs:
+    name: Check Documentation
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.11'
+
+    - name: Install dependencies
+      run: |
+        pip install -r requirements.txt
+
+    - name: Check README
+      run: |
+        if [ ! -f README.md ]; then
+          echo "README.md not found"
+          exit 1
+        fi
+        echo "✓ README.md exists"
+
+    - name: Check notebooks
+      run: |
+        pip install nbformat
+        python -c "
+        import nbformat
+        import sys
+        from pathlib import Path
+
+        notebooks = list(Path('notebooks').glob('*.ipynb'))
+        print(f'Found {len(notebooks)} notebooks')
+
+        for nb_path in notebooks:
+            try:
+                with open(nb_path) as f:
+                    nb = nbformat.read(f, as_version=4)
+                print(f'✓ {nb_path.name}')
+            except Exception as e:
+                print(f'✗ {nb_path.name}: {e}')
+                sys.exit(1)
+        "
+
+    - name: Validate examples
+      run: |
+        python -c "
+        from src.data.validators import DataValidator
+        from pathlib import Path
+
+        validator = DataValidator()
+        examples = Path('data/examples').glob('*.jsonl')
+
+        for example in examples:
+            is_valid, errors = validator.validate_file(example)
+            if not is_valid:
+                print(f'Validation errors in {example.name}:')
+                for error in errors[:5]:
+                    print(f'  - {error}')
+            else:
+                print(f'✓ {example.name}')
+        "
