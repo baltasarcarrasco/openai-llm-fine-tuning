@@ -42,7 +42,7 @@ A comprehensive repository demonstrating various fine-tuning approaches for Open
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/yourusername/openai-llm-fine-tuning.git
+git clone https://github.com/baltasarcarrasco/openai-llm-fine-tuning.git
 cd openai-llm-fine-tuning
 ```
 
@@ -343,6 +343,6 @@ If you use this repository in your research or project, please cite:
   title = {OpenAI LLM Fine-Tuning Showcase},
   year = {2025},
   publisher = {GitHub},
-  url = {https://github.com/yourusername/openai-llm-fine-tuning}
+  url = {https://github.com/baltasarcarrasco/openai-llm-fine-tuning}
 }
 ```
